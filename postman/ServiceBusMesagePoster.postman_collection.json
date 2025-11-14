@@ -1,0 +1,46 @@
+{
+	"info": {
+		"_postman_id": "28eadaab-439d-4a95-9590-d7cd3ada2df8",
+		"name": "ServiceBusMesagePoster",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "8088711",
+		"_collection_link": "https://andres-5459.postman.co/workspace/3f8c8432-2a0c-4c40-92dd-c1fecafde83d/collection/8088711-28eadaab-439d-4a95-9590-d7cd3ada2df8?action=share&source=collection_link&creator=8088711"
+	},
+	"item": [
+		{
+			"name": "Post Extractor Message",
+			"request": {
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "correlationId",
+							"value": "{{$guid}}",
+							"type": "text"
+						},
+						{
+							"key": "file",
+							"type": "file",
+							"src": "/C:/Users/andres.sanchez/Desktop/PRJ_IA Gen Automatización de Pedidos - RPA - Original POs/eArchive/PACK 1/SUDE_ORD_0000123265_Customer’s order_717731.pdf"
+						}
+					]
+				},
+				"url": {
+					"raw": "https://localhost:7235/api/extractor",
+					"protocol": "https",
+					"host": [
+						"localhost"
+					],
+					"port": "7235",
+					"path": [
+						"api",
+						"extractor"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
