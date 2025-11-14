@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using ServiceBusMessagePoster.Models;
 using ServiceBusMessagePoster.Services;
 
 namespace ServiceBusMessagePoster.Controllers
@@ -8,16 +9,20 @@ namespace ServiceBusMessagePoster.Controllers
     public class ExtractorController : ControllerBase
     {
         private readonly IBlobStorageService _blobStorageService;
+        private readonly IServiceBusService _serviceBusService;
+        private readonly IConfiguration _configuration;
         private readonly ILogger<ExtractorController> _logger;
 
-        public ExtractorController(IBlobStorageService blobStorageService, ILogger<ExtractorController> logger)
+        public ExtractorController(IBlobStorageService blobStorageService, IServiceBusService serviceBusService, IConfiguration configuration, ILogger<ExtractorController> logger)
         {
             _blobStorageService = blobStorageService;
+            _serviceBusService = serviceBusService;
+            _configuration = configuration;
             _logger = logger;
         }
 
         /// <summary>
-        /// Accepts a JSON payload with correlationId (GUID) and a file, then uploads it to blob storage.
+        /// Accepts a JSON payload with correlationId (GUID) and a file, then uploads it to blob storage and posts a message to the Service Bus.
         /// </summary>
         /// <param name="correlationId">The correlation ID as a GUID</param>
         /// <param name="file">The file to process</param>
@@ -37,13 +42,28 @@ namespace ServiceBusMessagePoster.Controllers
                 // Upload file to blob storage
                 var blobUri = await _blobStorageService.UploadFileAsync("files", file, correlationId);
 
+                var containerName = _configuration.GetValue<string>("StorageOptions:ContainerName") ?? "files";
+                // Create Service Bus message
+                var blobName = $"/{containerName}/{DateTime.UtcNow:O}-{file.FileName}";
+                var extractorMessage = new SBExtractorMessage
+                {
+                    Message = new ExtractorMessageDetails
+                    {
+                        CorrelationId = correlationId.ToString(),
+                        AttachmentUrls = new List<string> { blobName }
+                    }
+                };
+
+                // Send message to Service Bus
+                await _serviceBusService.SendMessageAsync("extractor", extractorMessage);
+
                 return Ok(new
                 {
                     correlationId,
                     fileName = file.FileName,
                     fileSize = file.Length,
                     blobUri = blobUri.ToString(),
-                    message = "File processed and uploaded successfully"
+                    message = "File processed, uploaded successfully, and message posted to Service Bus"
                 });
             }
             catch (Exception ex)

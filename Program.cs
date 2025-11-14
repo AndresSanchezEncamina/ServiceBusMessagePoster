@@ -1,3 +1,4 @@
+using Azure.Messaging.ServiceBus;
 using Azure.Storage.Blobs;
 using ServiceBusMessagePoster.Services;
 
@@ -17,6 +18,14 @@ var containerClient = blobServiceClient.GetBlobContainerClient(containerName);
 
 builder.Services.AddSingleton(containerClient);
 builder.Services.AddScoped<IBlobStorageService, BlobStorageService>();
+
+// Add Azure Service Bus
+var serviceBusConnectionString = builder.Configuration.GetConnectionString("ServiceBus")
+    ?? throw new InvalidOperationException("Connection string 'ServiceBus' not found.");
+
+var serviceBusClient = new ServiceBusClient(serviceBusConnectionString);
+builder.Services.AddSingleton(serviceBusClient);
+builder.Services.AddScoped<IServiceBusService, ServiceBusService>();
 
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 builder.Services.AddEndpointsApiExplorer();
